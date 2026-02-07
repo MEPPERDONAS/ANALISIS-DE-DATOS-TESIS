@@ -10,9 +10,7 @@
 */es_core_news_lg/
 
 # Carpetas de modelos
-models/
-FASTTEXT/
-fasttext/
+
 
 # === CACHE Y ARCHIVOS TEMPORALES ===
 # Cache de vectores FastText
