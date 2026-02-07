@@ -1,0 +1,550 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/css/tom-select.min.css" integrity="sha512-43fHB3GLgZfz8QXl1RPQ8O66oIgv3po9cJ5erMt1c4QISq9dYb195T3vr5ImnJPXuVroKcGBPXBFKETW8jrPNQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/js/tom-select.complete.js" integrity="sha512-jeF9CfnvzDiw9G9xiksVjxR2lib44Gnovvkv+3CgCG6NXCD4gqlA5nDAVW5WjpA+i+/zKsUWV5xNEbW1X/HH0Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 750px;
+                 background-color: #222222;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+                <div id="select-menu" class="card-header">
+                    <div class="row no-gutters">
+                        <div class="col-10 pb-2">
+                            <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            onchange="selectNode([value]);"
+                            id="select-node"
+                            placeholder="Select node..."
+                            >
+                                <option selected>Select a Node by ID</option>
+                                
+                                    <option value="empresa">empresa</option>
+                                
+                                    <option value="innovación">innovación</option>
+                                
+                                    <option value="familiar">familiar</option>
+                                
+                                    <option value="desempeño">desempeño</option>
+                                
+                                    <option value="tecnología">tecnología</option>
+                                
+                                    <option value="equipo">equipo</option>
+                                
+                                    <option value="internacionalización">internacionalización</option>
+                                
+                                    <option value="director">director</option>
+                                
+                                    <option value="ejecutivo">ejecutivo</option>
+                                
+                                    <option value="experiencia">experiencia</option>
+                                
+                                    <option value="comportamiento">comportamiento</option>
+                                
+                                    <option value="corporativo">corporativo</option>
+                                
+                                    <option value="social">social</option>
+                                
+                                    <option value="responsabilidad">responsabilidad</option>
+                                
+                                    <option value="emergente">emergente</option>
+                                
+                                    <option value="mercado">mercado</option>
+                                
+                                    <option value="perspectiva">perspectiva</option>
+                                
+                                    <option value="capital">capital</option>
+                                
+                                    <option value="organización">organización</option>
+                                
+                                    <option value="empleado">empleado</option>
+                                
+                                    <option value="multinacional">multinacional</option>
+                                
+                                    <option value="humano">humano</option>
+                                
+                                    <option value="evidenciar">evidenciar</option>
+                                
+                                    <option value="recurso">recurso</option>
+                                
+                                    <option value="gestión">gestión</option>
+                                
+                                    <option value="global">global</option>
+                                
+                                    <option value="internacional">internacional</option>
+                                
+                                    <option value="negocio">negocio</option>
+                                
+                                    <option value="experimento">experimento</option>
+                                
+                                    <option value="efecto">efecto</option>
+                                
+                                    <option value="rendimiento">rendimiento</option>
+                                
+                                    <option value="financiero">financiero</option>
+                                
+                                    <option value="cambio">cambio</option>
+                                
+                                    <option value="estratégico">estratégico</option>
+                                
+                                    <option value="industria">industria</option>
+                                
+                                    <option value="liderazgo">liderazgo</option>
+                                
+                                    <option value="creación">creación</option>
+                                
+                                    <option value="implicación">implicación</option>
+                                
+                                    <option value="conocimiento">conocimiento</option>
+                                
+                                    <option value="crecimiento">crecimiento</option>
+                                
+                                    <option value="influencia">influencia</option>
+                                
+                                    <option value="cadena">cadena</option>
+                                
+                                    <option value="identidad">identidad</option>
+                                
+                                    <option value="producto">producto</option>
+                                
+                                    <option value="desarrollo">desarrollo</option>
+                                
+                                    <option value="trabajo">trabajo</option>
+                                
+                                    <option value="futuro">futuro</option>
+                                
+                                    <option value="impacto">impacto</option>
+                                
+                                    <option value="capacidad">capacidad</option>
+                                
+                                    <option value="estrategia">estrategia</option>
+                                
+                                    <option value="dinámico">dinámico</option>
+                                
+                                    <option value="enfoque">enfoque</option>
+                                
+                                    <option value="basado">basado</option>
+                                
+                                    <option value="institucional">institucional</option>
+                                
+                                    <option value="inversor">inversor</option>
+                                
+                                    <option value="género">género</option>
+                                
+                                    <option value="laboral">laboral</option>
+                                
+                                    <option value="teoría">teoría</option>
+                                
+                                    <option value="profesional">profesional</option>
+                                
+                                    <option value="estructura">estructura</option>
+                                
+                                    <option value="propiedad">propiedad</option>
+                                
+                                    <option value="empírico">empírico</option>
+                                
+                                    <option value="problema">problema</option>
+                                
+                                    <option value="acción">acción</option>
+                                
+                                    <option value="opción">opción</option>
+                                
+                                    <option value="línea">línea</option>
+                                
+                                    <option value="cliente">cliente</option>
+                                
+                                    <option value="decisión">decisión</option>
+                                
+                                    <option value="inversión">inversión</option>
+                                
+                                    <option value="emprendedor">emprendedor</option>
+                                
+                                    <option value="extranjero">extranjero</option>
+                                
+                                    <option value="respuesta">respuesta</option>
+                                
+                                    <option value="adquisición">adquisición</option>
+                                
+                                    <option value="sistema">sistema</option>
+                                
+                                    <option value="búsqueda">búsqueda</option>
+                                
+                                    <option value="consumidor">consumidor</option>
+                                
+                                    <option value="servicio">servicio</option>
+                                
+                                    <option value="competencia">competencia</option>
+                                
+                                    <option value="proyecto">proyecto</option>
+                                
+                                    <option value="ceo">ceo</option>
+                                
+                                    <option value="directivo">directivo</option>
+                                
+                                    <option value="plataforma">plataforma</option>
+                                
+                                    <option value="marketing">marketing</option>
+                                
+                                    <option value="emprendimiento">emprendimiento</option>
+                                
+                                    <option value="mejorar">mejorar</option>
+                                
+                                    <option value="incertidumbre">incertidumbre</option>
+                                
+                                    <option value="elección">elección</option>
+                                
+                                    <option value="compromiso">compromiso</option>
+                                
+                                    <option value="desafío">desafío</option>
+                                
+                                    <option value="práctica">práctica</option>
+                                
+                                    <option value="distancia">distancia</option>
+                                
+                                    <option value="control">control</option>
+                                
+                                    <option value="tiempo">tiempo</option>
+                                
+                                    <option value="economía">economía</option>
+                                
+                                    <option value="confianza">confianza</option>
+                                
+                                    <option value="diseño">diseño</option>
+                                
+                                    <option value="evaluación">evaluación</option>
+                                
+                                    <option value="aprendizaje">aprendizaje</option>
+                                
+                            </select>
+                        </div>
+                        <div class="col-2 pb-2">
+                            <button type="button" class="btn btn-primary btn-block" onclick="neighbourhoodHighlight({nodes: []});">Reset Selection</button>
+                        </div>
+                    </div>
+                </div>
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+                  new TomSelect("#select-node",{
+                      create: false,
+                      sortField: {
+                          field: "text",
+                          direction: "asc"
+                      }
+                  });
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#8dd3c7", "font": {"color": "white"}, "id": "empresa", "label": "empresa", "shape": "dot", "size": 20, "title": "Frecuencia: 212\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "innovaci\u00f3n", "label": "innovaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 55\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "familiar", "label": "familiar", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "desempe\u00f1o", "label": "desempe\u00f1o", "shape": "dot", "size": 20, "title": "Frecuencia: 56\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "tecnolog\u00eda", "label": "tecnolog\u00eda", "shape": "dot", "size": 20, "title": "Frecuencia: 35\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "equipo", "label": "equipo", "shape": "dot", "size": 20, "title": "Frecuencia: 40\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "internacionalizaci\u00f3n", "label": "internacionalizaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "director", "label": "director", "shape": "dot", "size": 20, "title": "Frecuencia: 27\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "ejecutivo", "label": "ejecutivo", "shape": "dot", "size": 20, "title": "Frecuencia: 27\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "experiencia", "label": "experiencia", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "comportamiento", "label": "comportamiento", "shape": "dot", "size": 20, "title": "Frecuencia: 27\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "corporativo", "label": "corporativo", "shape": "dot", "size": 20, "title": "Frecuencia: 45\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#fb8072", "font": {"color": "white"}, "id": "social", "label": "social", "shape": "dot", "size": 20, "title": "Frecuencia: 73\u003cbr\u003eCluster: 1\u003cbr\u003eTema: social"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "responsabilidad", "label": "responsabilidad", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "emergente", "label": "emergente", "shape": "dot", "size": 20, "title": "Frecuencia: 23\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "mercado", "label": "mercado", "shape": "dot", "size": 20, "title": "Frecuencia: 89\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "perspectiva", "label": "perspectiva", "shape": "dot", "size": 20, "title": "Frecuencia: 50\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "capital", "label": "capital", "shape": "dot", "size": 20, "title": "Frecuencia: 46\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "organizaci\u00f3n", "label": "organizaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 97\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "empleado", "label": "empleado", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "multinacional", "label": "multinacional", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#fb8072", "font": {"color": "white"}, "id": "humano", "label": "humano", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 1\u003cbr\u003eTema: social"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "evidenciar", "label": "evidenciar", "shape": "dot", "size": 20, "title": "Frecuencia: 72\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "recurso", "label": "recurso", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "gesti\u00f3n", "label": "gesti\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 52\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#fb8072", "font": {"color": "white"}, "id": "global", "label": "global", "shape": "dot", "size": 20, "title": "Frecuencia: 24\u003cbr\u003eCluster: 1\u003cbr\u003eTema: social"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "internacional", "label": "internacional", "shape": "dot", "size": 20, "title": "Frecuencia: 29\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "negocio", "label": "negocio", "shape": "dot", "size": 20, "title": "Frecuencia: 17\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "experimento", "label": "experimento", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "efecto", "label": "efecto", "shape": "dot", "size": 20, "title": "Frecuencia: 93\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#bebada", "font": {"color": "white"}, "id": "rendimiento", "label": "rendimiento", "shape": "dot", "size": 20, "title": "Frecuencia: 32\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "financiero", "label": "financiero", "shape": "dot", "size": 20, "title": "Frecuencia: 30\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "cambio", "label": "cambio", "shape": "dot", "size": 20, "title": "Frecuencia: 30\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "estrat\u00e9gico", "label": "estrat\u00e9gico", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "industria", "label": "industria", "shape": "dot", "size": 20, "title": "Frecuencia: 29\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "liderazgo", "label": "liderazgo", "shape": "dot", "size": 20, "title": "Frecuencia: 36\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "creaci\u00f3n", "label": "creaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 15\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "implicaci\u00f3n", "label": "implicaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "conocimiento", "label": "conocimiento", "shape": "dot", "size": 20, "title": "Frecuencia: 28\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "crecimiento", "label": "crecimiento", "shape": "dot", "size": 20, "title": "Frecuencia: 15\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "influencia", "label": "influencia", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "cadena", "label": "cadena", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "identidad", "label": "identidad", "shape": "dot", "size": 20, "title": "Frecuencia: 17\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "producto", "label": "producto", "shape": "dot", "size": 20, "title": "Frecuencia: 28\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "desarrollo", "label": "desarrollo", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "trabajo", "label": "trabajo", "shape": "dot", "size": 20, "title": "Frecuencia: 56\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "futuro", "label": "futuro", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "impacto", "label": "impacto", "shape": "dot", "size": 20, "title": "Frecuencia: 54\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "capacidad", "label": "capacidad", "shape": "dot", "size": 20, "title": "Frecuencia: 24\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "estrategia", "label": "estrategia", "shape": "dot", "size": 20, "title": "Frecuencia: 35\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "din\u00e1mico", "label": "din\u00e1mico", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "enfoque", "label": "enfoque", "shape": "dot", "size": 20, "title": "Frecuencia: 29\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "basado", "label": "basado", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "institucional", "label": "institucional", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "inversor", "label": "inversor", "shape": "dot", "size": 20, "title": "Frecuencia: 19\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#fb8072", "font": {"color": "white"}, "id": "g\u00e9nero", "label": "g\u00e9nero", "shape": "dot", "size": 20, "title": "Frecuencia: 22\u003cbr\u003eCluster: 1\u003cbr\u003eTema: social"}, {"color": "#fb8072", "font": {"color": "white"}, "id": "laboral", "label": "laboral", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 1\u003cbr\u003eTema: social"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "teor\u00eda", "label": "teor\u00eda", "shape": "dot", "size": 20, "title": "Frecuencia: 31\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "profesional", "label": "profesional", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "estructura", "label": "estructura", "shape": "dot", "size": 20, "title": "Frecuencia: 20\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "propiedad", "label": "propiedad", "shape": "dot", "size": 20, "title": "Frecuencia: 18\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "emp\u00edrico", "label": "emp\u00edrico", "shape": "dot", "size": 20, "title": "Frecuencia: 20\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "problema", "label": "problema", "shape": "dot", "size": 20, "title": "Frecuencia: 19\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "acci\u00f3n", "label": "acci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "opci\u00f3n", "label": "opci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "l\u00ednea", "label": "l\u00ednea", "shape": "dot", "size": 20, "title": "Frecuencia: 19\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#bebada", "font": {"color": "white"}, "id": "cliente", "label": "cliente", "shape": "dot", "size": 20, "title": "Frecuencia: 28\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "decisi\u00f3n", "label": "decisi\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 40\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "inversi\u00f3n", "label": "inversi\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 15\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "emprendedor", "label": "emprendedor", "shape": "dot", "size": 20, "title": "Frecuencia: 23\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "extranjero", "label": "extranjero", "shape": "dot", "size": 20, "title": "Frecuencia: 17\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "respuesta", "label": "respuesta", "shape": "dot", "size": 20, "title": "Frecuencia: 23\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "adquisici\u00f3n", "label": "adquisici\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "sistema", "label": "sistema", "shape": "dot", "size": 20, "title": "Frecuencia: 29\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "b\u00fasqueda", "label": "b\u00fasqueda", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "consumidor", "label": "consumidor", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "servicio", "label": "servicio", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "competencia", "label": "competencia", "shape": "dot", "size": 20, "title": "Frecuencia: 15\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "proyecto", "label": "proyecto", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#fdb462", "font": {"color": "white"}, "id": "ceo", "label": "ceo", "shape": "dot", "size": 20, "title": "Frecuencia: 19\u003cbr\u003eCluster: 3\u003cbr\u003eTema: ceo"}, {"color": "#bebada", "font": {"color": "white"}, "id": "directivo", "label": "directivo", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "plataforma", "label": "plataforma", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "marketing", "label": "marketing", "shape": "dot", "size": 20, "title": "Frecuencia: 16\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#bebada", "font": {"color": "white"}, "id": "emprendimiento", "label": "emprendimiento", "shape": "dot", "size": 20, "title": "Frecuencia: 25\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "mejorar", "label": "mejorar", "shape": "dot", "size": 20, "title": "Frecuencia: 15\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "incertidumbre", "label": "incertidumbre", "shape": "dot", "size": 20, "title": "Frecuencia: 21\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#80b1d3", "font": {"color": "white"}, "id": "elecci\u00f3n", "label": "elecci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 18\u003cbr\u003eCluster: 0\u003cbr\u003eTema: decisi\u00f3n"}, {"color": "#bebada", "font": {"color": "white"}, "id": "compromiso", "label": "compromiso", "shape": "dot", "size": 20, "title": "Frecuencia: 13\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "desaf\u00edo", "label": "desaf\u00edo", "shape": "dot", "size": 20, "title": "Frecuencia: 13\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "pr\u00e1ctica", "label": "pr\u00e1ctica", "shape": "dot", "size": 20, "title": "Frecuencia: 18\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "distancia", "label": "distancia", "shape": "dot", "size": 20, "title": "Frecuencia: 13\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "control", "label": "control", "shape": "dot", "size": 20, "title": "Frecuencia: 13\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "tiempo", "label": "tiempo", "shape": "dot", "size": 20, "title": "Frecuencia: 20\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "econom\u00eda", "label": "econom\u00eda", "shape": "dot", "size": 20, "title": "Frecuencia: 26\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "confianza", "label": "confianza", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}, {"color": "#ffffb3", "font": {"color": "white"}, "id": "dise\u00f1o", "label": "dise\u00f1o", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 2\u003cbr\u003eTema: efecto"}, {"color": "#8dd3c7", "font": {"color": "white"}, "id": "evaluaci\u00f3n", "label": "evaluaci\u00f3n", "shape": "dot", "size": 20, "title": "Frecuencia: 14\u003cbr\u003eCluster: 5\u003cbr\u003eTema: empresa"}, {"color": "#bebada", "font": {"color": "white"}, "id": "aprendizaje", "label": "aprendizaje", "shape": "dot", "size": 20, "title": "Frecuencia: 23\u003cbr\u003eCluster: 4\u003cbr\u003eTema: mercado"}]);
+                  edges = new vis.DataSet([{"from": "empresa", "title": "Peso: 42", "to": "innovaci\u00f3n", "value": 42}, {"from": "empresa", "title": "Peso: 38", "to": "familiar", "value": 38}, {"from": "empresa", "title": "Peso: 26", "to": "desempe\u00f1o", "value": 26}, {"from": "empresa", "title": "Peso: 6", "to": "director", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "ejecutivo", "value": 6}, {"from": "empresa", "title": "Peso: 10", "to": "corporativo", "value": 10}, {"from": "empresa", "title": "Peso: 26", "to": "social", "value": 26}, {"from": "empresa", "title": "Peso: 18", "to": "emergente", "value": 18}, {"from": "empresa", "title": "Peso: 22", "to": "mercado", "value": 22}, {"from": "empresa", "title": "Peso: 22", "to": "internacionalizaci\u00f3n", "value": 22}, {"from": "empresa", "title": "Peso: 20", "to": "multinacional", "value": 20}, {"from": "empresa", "title": "Peso: 20", "to": "internacional", "value": 20}, {"from": "empresa", "title": "Peso: 16", "to": "evidenciar", "value": 16}, {"from": "empresa", "title": "Peso: 14", "to": "rendimiento", "value": 14}, {"from": "empresa", "title": "Peso: 14", "to": "industria", "value": 14}, {"from": "empresa", "title": "Peso: 12", "to": "efecto", "value": 12}, {"from": "empresa", "title": "Peso: 12", "to": "creaci\u00f3n", "value": 12}, {"from": "empresa", "title": "Peso: 12", "to": "crecimiento", "value": 12}, {"from": "empresa", "title": "Peso: 12", "to": "influencia", "value": 12}, {"from": "empresa", "title": "Peso: 6", "to": "negocio", "value": 6}, {"from": "empresa", "title": "Peso: 8", "to": "producto", "value": 8}, {"from": "empresa", "title": "Peso: 8", "to": "equipo", "value": 8}, {"from": "empresa", "title": "Peso: 10", "to": "perspectiva", "value": 10}, {"from": "empresa", "title": "Peso: 10", "to": "impacto", "value": 10}, {"from": "empresa", "title": "Peso: 4", "to": "cadena", "value": 4}, {"from": "empresa", "title": "Peso: 6", "to": "global", "value": 6}, {"from": "empresa", "title": "Peso: 8", "to": "enfoque", "value": 8}, {"from": "empresa", "title": "Peso: 8", "to": "institucional", "value": 8}, {"from": "empresa", "title": "Peso: 8", "to": "teor\u00eda", "value": 8}, {"from": "empresa", "title": "Peso: 8", "to": "emp\u00edrico", "value": 8}, {"from": "empresa", "title": "Peso: 8", "to": "comportamiento", "value": 8}, {"from": "empresa", "title": "Peso: 4", "to": "basado", "value": 4}, {"from": "empresa", "title": "Peso: 8", "to": "conocimiento", "value": 8}, {"from": "empresa", "title": "Peso: 6", "to": "acci\u00f3n", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "decisi\u00f3n", "value": 6}, {"from": "empresa", "title": "Peso: 4", "to": "inversi\u00f3n", "value": 4}, {"from": "empresa", "title": "Peso: 8", "to": "estrategia", "value": 8}, {"from": "empresa", "title": "Peso: 6", "to": "desarrollo", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "inversor", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "propiedad", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "respuesta", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "servicio", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "financiero", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "extranjero", "value": 6}, {"from": "empresa", "title": "Peso: 6", "to": "emprendedor", "value": 6}, {"from": "empresa", "title": "Peso: 4", "to": "competencia", "value": 4}, {"from": "empresa", "title": "Peso: 4", "to": "mejorar", "value": 4}, {"from": "empresa", "title": "Peso: 4", "to": "problema", "value": 4}, {"from": "empresa", "title": "Peso: 4", "to": "implicaci\u00f3n", "value": 4}, {"from": "empresa", "title": "Peso: 4", "to": "evaluaci\u00f3n", "value": 4}, {"from": "innovaci\u00f3n", "title": "Peso: 8", "to": "tecnolog\u00eda", "value": 8}, {"from": "innovaci\u00f3n", "title": "Peso: 8", "to": "equipo", "value": 8}, {"from": "innovaci\u00f3n", "title": "Peso: 6", "to": "familiar", "value": 6}, {"from": "innovaci\u00f3n", "title": "Peso: 4", "to": "responsabilidad", "value": 4}, {"from": "innovaci\u00f3n", "title": "Peso: 6", "to": "teor\u00eda", "value": 6}, {"from": "innovaci\u00f3n", "title": "Peso: 6", "to": "servicio", "value": 6}, {"from": "familiar", "title": "Peso: 8", "to": "internacionalizaci\u00f3n", "value": 8}, {"from": "desempe\u00f1o", "title": "Peso: 14", "to": "organizaci\u00f3n", "value": 14}, {"from": "desempe\u00f1o", "title": "Peso: 8", "to": "empleado", "value": 8}, {"from": "desempe\u00f1o", "title": "Peso: 4", "to": "g\u00e9nero", "value": 4}, {"from": "desempe\u00f1o", "title": "Peso: 8", "to": "laboral", "value": 8}, {"from": "desempe\u00f1o", "title": "Peso: 4", "to": "estrategia", "value": 4}, {"from": "desempe\u00f1o", "title": "Peso: 6", "to": "financiero", "value": 6}, {"from": "desempe\u00f1o", "title": "Peso: 6", "to": "ceo", "value": 6}, {"from": "tecnolog\u00eda", "title": "Peso: 4", "to": "futuro", "value": 4}, {"from": "tecnolog\u00eda", "title": "Peso: 6", "to": "mercado", "value": 6}, {"from": "equipo", "title": "Peso: 6", "to": "rendimiento", "value": 6}, {"from": "equipo", "title": "Peso: 8", "to": "efecto", "value": 8}, {"from": "equipo", "title": "Peso: 4", "to": "influencia", "value": 4}, {"from": "equipo", "title": "Peso: 10", "to": "trabajo", "value": 10}, {"from": "equipo", "title": "Peso: 6", "to": "emprendedor", "value": 6}, {"from": "internacionalizaci\u00f3n", "title": "Peso: 4", "to": "multinacional", "value": 4}, {"from": "director", "title": "Peso: 36", "to": "ejecutivo", "value": 36}, {"from": "director", "title": "Peso: 6", "to": "experiencia", "value": 6}, {"from": "director", "title": "Peso: 2", "to": "g\u00e9nero", "value": 2}, {"from": "director", "title": "Peso: 4", "to": "directivo", "value": 4}, {"from": "ejecutivo", "title": "Peso: 6", "to": "comportamiento", "value": 6}, {"from": "experiencia", "title": "Peso: 4", "to": "recurso", "value": 4}, {"from": "experiencia", "title": "Peso: 4", "to": "cliente", "value": 4}, {"from": "experiencia", "title": "Peso: 4", "to": "directivo", "value": 4}, {"from": "comportamiento", "title": "Peso: 6", "to": "organizaci\u00f3n", "value": 6}, {"from": "comportamiento", "title": "Peso: 4", "to": "b\u00fasqueda", "value": 4}, {"from": "comportamiento", "title": "Peso: 4", "to": "confianza", "value": 4}, {"from": "corporativo", "title": "Peso: 36", "to": "social", "value": 36}, {"from": "corporativo", "title": "Peso: 26", "to": "responsabilidad", "value": 26}, {"from": "corporativo", "title": "Peso: 4", "to": "crecimiento", "value": 4}, {"from": "corporativo", "title": "Peso: 6", "to": "cliente", "value": 6}, {"from": "corporativo", "title": "Peso: 4", "to": "mejorar", "value": 4}, {"from": "corporativo", "title": "Peso: 4", "to": "consumidor", "value": 4}, {"from": "social", "title": "Peso: 24", "to": "responsabilidad", "value": 24}, {"from": "social", "title": "Peso: 6", "to": "cambio", "value": 6}, {"from": "social", "title": "Peso: 12", "to": "organizaci\u00f3n", "value": 12}, {"from": "social", "title": "Peso: 8", "to": "influencia", "value": 8}, {"from": "social", "title": "Peso: 10", "to": "impacto", "value": 10}, {"from": "social", "title": "Peso: 6", "to": "inversor", "value": 6}, {"from": "social", "title": "Peso: 4", "to": "sistema", "value": 4}, {"from": "emergente", "title": "Peso: 28", "to": "mercado", "value": 28}, {"from": "emergente", "title": "Peso: 6", "to": "perspectiva", "value": 6}, {"from": "mercado", "title": "Peso: 20", "to": "capital", "value": 20}, {"from": "mercado", "title": "Peso: 6", "to": "recurso", "value": 6}, {"from": "mercado", "title": "Peso: 10", "to": "producto", "value": 10}, {"from": "mercado", "title": "Peso: 8", "to": "gesti\u00f3n", "value": 8}, {"from": "mercado", "title": "Peso: 6", "to": "laboral", "value": 6}, {"from": "mercado", "title": "Peso: 8", "to": "acci\u00f3n", "value": 8}, {"from": "mercado", "title": "Peso: 8", "to": "l\u00ednea", "value": 8}, {"from": "mercado", "title": "Peso: 6", "to": "adquisici\u00f3n", "value": 6}, {"from": "mercado", "title": "Peso: 2", "to": "compromiso", "value": 2}, {"from": "perspectiva", "title": "Peso: 6", "to": "internacional", "value": 6}, {"from": "perspectiva", "title": "Peso: 4", "to": "experimento", "value": 4}, {"from": "perspectiva", "title": "Peso: 6", "to": "liderazgo", "value": 6}, {"from": "perspectiva", "title": "Peso: 10", "to": "gesti\u00f3n", "value": 10}, {"from": "perspectiva", "title": "Peso: 8", "to": "capacidad", "value": 8}, {"from": "perspectiva", "title": "Peso: 6", "to": "institucional", "value": 6}, {"from": "perspectiva", "title": "Peso: 6", "to": "estrat\u00e9gico", "value": 6}, {"from": "perspectiva", "title": "Peso: 4", "to": "din\u00e1mico", "value": 4}, {"from": "perspectiva", "title": "Peso: 6", "to": "sistema", "value": 6}, {"from": "perspectiva", "title": "Peso: 4", "to": "desaf\u00edo", "value": 4}, {"from": "perspectiva", "title": "Peso: 4", "to": "pr\u00e1ctica", "value": 4}, {"from": "perspectiva", "title": "Peso: 2", "to": "elecci\u00f3n", "value": 2}, {"from": "capital", "title": "Peso: 20", "to": "humano", "value": 20}, {"from": "capital", "title": "Peso: 16", "to": "evidenciar", "value": 16}, {"from": "capital", "title": "Peso: 4", "to": "emp\u00edrico", "value": 4}, {"from": "capital", "title": "Peso: 4", "to": "dise\u00f1o", "value": 4}, {"from": "organizaci\u00f3n", "title": "Peso: 14", "to": "cambio", "value": 14}, {"from": "organizaci\u00f3n", "title": "Peso: 10", "to": "identidad", "value": 10}, {"from": "organizaci\u00f3n", "title": "Peso: 8", "to": "trabajo", "value": 8}, {"from": "organizaci\u00f3n", "title": "Peso: 8", "to": "g\u00e9nero", "value": 8}, {"from": "organizaci\u00f3n", "title": "Peso: 6", "to": "empleado", "value": 6}, {"from": "organizaci\u00f3n", "title": "Peso: 4", "to": "din\u00e1mico", "value": 4}, {"from": "organizaci\u00f3n", "title": "Peso: 8", "to": "estructura", "value": 8}, {"from": "organizaci\u00f3n", "title": "Peso: 6", "to": "servicio", "value": 6}, {"from": "organizaci\u00f3n", "title": "Peso: 4", "to": "ceo", "value": 4}, {"from": "organizaci\u00f3n", "title": "Peso: 4", "to": "implicaci\u00f3n", "value": 4}, {"from": "organizaci\u00f3n", "title": "Peso: 4", "to": "aprendizaje", "value": 4}, {"from": "empleado", "title": "Peso: 4", "to": "identidad", "value": 4}, {"from": "multinacional", "title": "Peso: 4", "to": "global", "value": 4}, {"from": "multinacional", "title": "Peso: 4", "to": "crecimiento", "value": 4}, {"from": "humano", "title": "Peso: 12", "to": "recurso", "value": 12}, {"from": "humano", "title": "Peso: 6", "to": "gesti\u00f3n", "value": 6}, {"from": "evidenciar", "title": "Peso: 16", "to": "experimento", "value": 16}, {"from": "evidenciar", "title": "Peso: 10", "to": "industria", "value": 10}, {"from": "evidenciar", "title": "Peso: 6", "to": "emp\u00edrico", "value": 6}, {"from": "evidenciar", "title": "Peso: 6", "to": "extranjero", "value": 6}, {"from": "evidenciar", "title": "Peso: 6", "to": "emprendedor", "value": 6}, {"from": "evidenciar", "title": "Peso: 6", "to": "plataforma", "value": 6}, {"from": "recurso", "title": "Peso: 6", "to": "gesti\u00f3n", "value": 6}, {"from": "gesti\u00f3n", "title": "Peso: 10", "to": "impacto", "value": 10}, {"from": "gesti\u00f3n", "title": "Peso: 4", "to": "cliente", "value": 4}, {"from": "gesti\u00f3n", "title": "Peso: 4", "to": "incertidumbre", "value": 4}, {"from": "gesti\u00f3n", "title": "Peso: 4", "to": "pr\u00e1ctica", "value": 4}, {"from": "gesti\u00f3n", "title": "Peso: 4", "to": "control", "value": 4}, {"from": "global", "title": "Peso: 4", "to": "industria", "value": 4}, {"from": "global", "title": "Peso: 10", "to": "cadena", "value": 10}, {"from": "global", "title": "Peso: 6", "to": "estrategia", "value": 6}, {"from": "internacional", "title": "Peso: 12", "to": "negocio", "value": 12}, {"from": "internacional", "title": "Peso: 4", "to": "desaf\u00edo", "value": 4}, {"from": "negocio", "title": "Peso: 4", "to": "cadena", "value": 4}, {"from": "experimento", "title": "Peso: 6", "to": "efecto", "value": 6}, {"from": "efecto", "title": "Peso: 12", "to": "liderazgo", "value": 12}, {"from": "efecto", "title": "Peso: 8", "to": "laboral", "value": 8}, {"from": "efecto", "title": "Peso: 6", "to": "adquisici\u00f3n", "value": 6}, {"from": "efecto", "title": "Peso: 4", "to": "distancia", "value": 4}, {"from": "efecto", "title": "Peso: 2", "to": "confianza", "value": 2}, {"from": "rendimiento", "title": "Peso: 6", "to": "financiero", "value": 6}, {"from": "rendimiento", "title": "Peso: 4", "to": "mejorar", "value": 4}, {"from": "financiero", "title": "Peso: 4", "to": "opci\u00f3n", "value": 4}, {"from": "cambio", "title": "Peso: 8", "to": "estrat\u00e9gico", "value": 8}, {"from": "cambio", "title": "Peso: 6", "to": "identidad", "value": 6}, {"from": "cambio", "title": "Peso: 4", "to": "respuesta", "value": 4}, {"from": "estrat\u00e9gico", "title": "Peso: 6", "to": "liderazgo", "value": 6}, {"from": "estrat\u00e9gico", "title": "Peso: 4", "to": "incertidumbre", "value": 4}, {"from": "liderazgo", "title": "Peso: 4", "to": "enfoque", "value": 4}, {"from": "liderazgo", "title": "Peso: 4", "to": "adquisici\u00f3n", "value": 4}, {"from": "liderazgo", "title": "Peso: 4", "to": "sistema", "value": 4}, {"from": "creaci\u00f3n", "title": "Peso: 4", "to": "implicaci\u00f3n", "value": 4}, {"from": "creaci\u00f3n", "title": "Peso: 4", "to": "conocimiento", "value": 4}, {"from": "implicaci\u00f3n", "title": "Peso: 4", "to": "futuro", "value": 4}, {"from": "conocimiento", "title": "Peso: 4", "to": "basado", "value": 4}, {"from": "conocimiento", "title": "Peso: 4", "to": "problema", "value": 4}, {"from": "influencia", "title": "Peso: 4", "to": "control", "value": 4}, {"from": "producto", "title": "Peso: 8", "to": "desarrollo", "value": 8}, {"from": "producto", "title": "Peso: 4", "to": "evaluaci\u00f3n", "value": 4}, {"from": "desarrollo", "title": "Peso: 6", "to": "capacidad", "value": 6}, {"from": "desarrollo", "title": "Peso: 6", "to": "competencia", "value": 6}, {"from": "desarrollo", "title": "Peso: 4", "to": "profesional", "value": 4}, {"from": "trabajo", "title": "Peso: 10", "to": "futuro", "value": 10}, {"from": "trabajo", "title": "Peso: 6", "to": "estructura", "value": 6}, {"from": "trabajo", "title": "Peso: 2", "to": "l\u00ednea", "value": 2}, {"from": "trabajo", "title": "Peso: 4", "to": "desaf\u00edo", "value": 4}, {"from": "trabajo", "title": "Peso: 4", "to": "econom\u00eda", "value": 4}, {"from": "impacto", "title": "Peso: 4", "to": "problema", "value": 4}, {"from": "impacto", "title": "Peso: 4", "to": "marketing", "value": 4}, {"from": "capacidad", "title": "Peso: 8", "to": "din\u00e1mico", "value": 8}, {"from": "capacidad", "title": "Peso: 2", "to": "compromiso", "value": 2}, {"from": "estrategia", "title": "Peso: 2", "to": "elecci\u00f3n", "value": 2}, {"from": "enfoque", "title": "Peso: 8", "to": "basado", "value": 8}, {"from": "enfoque", "title": "Peso: 4", "to": "dise\u00f1o", "value": 4}, {"from": "institucional", "title": "Peso: 6", "to": "inversor", "value": 6}, {"from": "institucional", "title": "Peso: 4", "to": "respuesta", "value": 4}, {"from": "institucional", "title": "Peso: 2", "to": "distancia", "value": 2}, {"from": "laboral", "title": "Peso: 4", "to": "compromiso", "value": 4}, {"from": "teor\u00eda", "title": "Peso: 4", "to": "profesional", "value": 4}, {"from": "profesional", "title": "Peso: 4", "to": "proyecto", "value": 4}, {"from": "estructura", "title": "Peso: 6", "to": "propiedad", "value": 6}, {"from": "estructura", "title": "Peso: 6", "to": "b\u00fasqueda", "value": 6}, {"from": "propiedad", "title": "Peso: 4", "to": "extranjero", "value": 4}, {"from": "propiedad", "title": "Peso: 4", "to": "tiempo", "value": 4}, {"from": "problema", "title": "Peso: 2", "to": "plataforma", "value": 2}, {"from": "problema", "title": "Peso: 2", "to": "tiempo", "value": 2}, {"from": "acci\u00f3n", "title": "Peso: 4", "to": "opci\u00f3n", "value": 4}, {"from": "acci\u00f3n", "title": "Peso: 4", "to": "emprendimiento", "value": 4}, {"from": "opci\u00f3n", "title": "Peso: 4", "to": "emprendimiento", "value": 4}, {"from": "l\u00ednea", "title": "Peso: 4", "to": "cliente", "value": 4}, {"from": "cliente", "title": "Peso: 2", "to": "inversi\u00f3n", "value": 2}, {"from": "cliente", "title": "Peso: 4", "to": "marketing", "value": 4}, {"from": "decisi\u00f3n", "title": "Peso: 8", "to": "inversi\u00f3n", "value": 8}, {"from": "decisi\u00f3n", "title": "Peso: 4", "to": "emprendedor", "value": 4}, {"from": "decisi\u00f3n", "title": "Peso: 2", "to": "marketing", "value": 2}, {"from": "decisi\u00f3n", "title": "Peso: 4", "to": "econom\u00eda", "value": 4}, {"from": "respuesta", "title": "Peso: 4", "to": "pr\u00e1ctica", "value": 4}, {"from": "respuesta", "title": "Peso: 4", "to": "consumidor", "value": 4}, {"from": "sistema", "title": "Peso: 4", "to": "proyecto", "value": 4}, {"from": "sistema", "title": "Peso: 4", "to": "control", "value": 4}, {"from": "sistema", "title": "Peso: 4", "to": "aprendizaje", "value": 4}, {"from": "b\u00fasqueda", "title": "Peso: 4", "to": "consumidor", "value": 4}, {"from": "servicio", "title": "Peso: 4", "to": "confianza", "value": 4}, {"from": "competencia", "title": "Peso: 6", "to": "proyecto", "value": 6}, {"from": "ceo", "title": "Peso: 4", "to": "directivo", "value": 4}, {"from": "plataforma", "title": "Peso: 2", "to": "marketing", "value": 2}, {"from": "emprendimiento", "title": "Peso: 2", "to": "dise\u00f1o", "value": 2}, {"from": "incertidumbre", "title": "Peso: 2", "to": "elecci\u00f3n", "value": 2}, {"from": "elecci\u00f3n", "title": "Peso: 2", "to": "distancia", "value": 2}, {"from": "tiempo", "title": "Peso: 4", "to": "econom\u00eda", "value": 4}, {"from": "econom\u00eda", "title": "Peso: 4", "to": "evaluaci\u00f3n", "value": 4}, {"from": "dise\u00f1o", "title": "Peso: 4", "to": "aprendizaje", "value": 4}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {"nodes": {"shape": "dot", "font": {"size": 14}, "color": {"border": "#222222", "background": "#222222", "highlight": {"border": "#FFFF00", "background": "#FFDD00"}, "hover": {"border": "#FFD700", "background": "#FFD700"}, "opacity": 0.5}}, "edges": {"arrows": {"to": {"enabled": false}}, "smooth": {"enabled": true}, "color": {"color": "#848484", "highlight": "#FF0000", "hover": "#FFA500", "opacity": 0.3}}, "physics": {"enabled": true}, "interaction": {"hover": true, "navigationButtons": true, "zoomView": true}, "layout": {"improvedLayout": true}};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+                    network.on("selectNode", neighbourhoodHighlight);
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

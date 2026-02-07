@@ -1,0 +1,49 @@
+{
+  "nodes": {
+    "shape": "dot",
+    "font": {
+      "size": 14
+    },
+    "color": {
+      "border": "#222222",
+      "background": "#222222",
+      "highlight": {
+        "border": "#FFFF00",
+        "background": "#FFDD00"
+      },
+      "hover": {
+        "border": "#FFD700",
+        "background": "#FFD700"
+      },
+      "opacity": 0.5  
+    }
+  },
+  "edges": {
+    "arrows": {
+      "to": {
+        "enabled": false
+      }
+    },
+    "smooth": {
+      "enabled": true
+    },
+    "color": {
+      "color": "#848484",
+      "highlight": "#FF0000",
+      "hover": "#FFA500",
+      "opacity": 0.3   
+    }
+  },
+  "physics": {
+    "enabled": true
+  },
+  "interaction": {
+    "hover": true,
+    "navigationButtons": true,
+    "zoomView": true
+
+  },
+  "layout": {
+    "improvedLayout": true
+  }
+}

@@ -1,0 +1,101 @@
+# === MODELOS Y ARCHIVOS GRANDES ===
+# Modelos FastText (muy grandes, no subir a Git)
+*.bin
+*.vec
+*.model
+
+# Modelos de SpaCy descargados
+*/es_core_news_sm/
+*/es_core_news_md/
+*/es_core_news_lg/
+
+# Carpetas de modelos
+models/
+FASTTEXT/
+fasttext/
+
+# === CACHE Y ARCHIVOS TEMPORALES ===
+# Cache de vectores FastText
+*_cache.pkl
+*_vectors_cache.pkl
+fasttext_vectors_cache.pkl
+
+# Cache de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# === DATOS Y RESULTADOS ===
+# Archivos de datos de entrada (opcional, descomenta si no quieres subirlos)
+# *.xlsx
+# *.xls
+# *.csv
+
+# Carpetas de salida y resultados
+outputs/
+resultados/
+revistas internacionales/
+ASS/
+
+# === ENTORNOS VIRTUALES ===
+venv/
+env/
+ENV/
+.venv/
+
+# === IDEs Y EDITORES ===
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# Spyder
+.spyderproject
+.spyproject
+
+# === ARCHIVOS DEL SISTEMA ===
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+
+# === OTROS ===
+# Logs
+*.log
+
+# Archivos de configuración local (opcional)
+# config_local.py
+
+# Archivos de base de datos
+*.db
+*.sqlite
+*.sqlite3
+
+# Archivos comprimidos
+*.zip
+*.tar.gz
+*.rar
+
+# Archivos de respaldo
+*.bak
+*.swp
+*.swo
+*~
